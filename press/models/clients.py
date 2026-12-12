@@ -75,7 +75,7 @@ class ModelClient(ABC):
     async def generate(
         self,
         messages: list[dict[str, str]],
-        temperature: float = 0.0,
+        temperature: float | None = 0.0,
         max_tokens: int = 512,
         logprobs: bool = True,
         top_logprobs: int = 5,
@@ -102,13 +102,16 @@ class ModelClient(ABC):
 
 
 class OpenAIClient(ModelClient):
-    """Client for OpenAI models (GPT-4o, etc.)."""
+    """OpenAI Chat Completions or an explicitly selected compatible endpoint."""
 
-    def __init__(self, model_id: str, api_key: str = ""):
+    compatible = False
+
+    def __init__(self, model_id: str, api_key: str = "", *, base_url: str | None = None):
         super().__init__(model_id, api_key)
         from openai import AsyncOpenAI
 
-        self._client = AsyncOpenAI(api_key=api_key, max_retries=0)
+        self.compatible = base_url is not None
+        self._client = AsyncOpenAI(api_key=api_key, max_retries=0, base_url=base_url)
 
     @retry(
         retry=retry_if_exception(_is_transient),
@@ -119,7 +122,7 @@ class OpenAIClient(ModelClient):
     async def generate(
         self,
         messages: list[dict[str, str]],
-        temperature: float = 0.0,
+        temperature: float | None = 0.0,
         max_tokens: int = 512,
         logprobs: bool = True,
         top_logprobs: int = 5,
@@ -127,9 +130,12 @@ class OpenAIClient(ModelClient):
         kwargs: dict[str, Any] = dict(
             model=self.model_id,
             messages=messages,
-            temperature=temperature,
             max_tokens=max_tokens,
         )
+        if temperature is not None:
+            kwargs["temperature"] = temperature
+        if not self.compatible and re.match(r"^(o[1-9]|gpt-(?:[5-9]|[1-9]\d+))", self.model_id):
+            kwargs["max_completion_tokens"] = kwargs.pop("max_tokens")
         if logprobs:
             kwargs["logprobs"] = True
             kwargs["top_logprobs"] = top_logprobs
@@ -151,7 +157,7 @@ class OpenAIClient(ModelClient):
 
         return LLMResponse(
             text=text,
-            model=self.model_id,
+            model=getattr(resp, "model", None) or self.model_id,
             logprobs=token_logprobs,
             finish_reason=choice.finish_reason or "",
             usage={
@@ -183,7 +189,7 @@ class AnthropicClient(ModelClient):
     async def generate(
         self,
         messages: list[dict[str, str]],
-        temperature: float = 0.0,
+        temperature: float | None = 0.0,
         max_tokens: int = 512,
         logprobs: bool = True,
         top_logprobs: int = 5,
@@ -200,9 +206,10 @@ class AnthropicClient(ModelClient):
         kwargs: dict[str, Any] = dict(
             model=self.model_id,
             messages=chat_messages,
-            temperature=temperature,
             max_tokens=max_tokens,
         )
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         if system_msg:
             kwargs["system"] = system_msg
 
@@ -211,7 +218,7 @@ class AnthropicClient(ModelClient):
 
         return LLMResponse(
             text=text,
-            model=self.model_id,
+            model=getattr(resp, "model", None) or self.model_id,
             logprobs=None,  # Anthropic doesn't expose logprobs
             finish_reason=resp.stop_reason or "",
             usage={
@@ -247,7 +254,7 @@ class GeminiClient(ModelClient):
     async def generate(
         self,
         messages: list[dict[str, str]],
-        temperature: float = 0.0,
+        temperature: float | None = 0.0,
         max_tokens: int = 512,
         logprobs: bool = True,
         top_logprobs: int = 5,
@@ -272,7 +279,18 @@ class GeminiClient(ModelClient):
                 max_output_tokens=max_tokens,
             ),
         )
-        return LLMResponse(text=response.text or "", model=self.model_id, raw=response)
+        usage = getattr(response, "usage_metadata", None)
+        return LLMResponse(
+            text=response.text or "",
+            model=getattr(response, "model_version", None) or self.model_id,
+            usage={
+                "prompt_tokens": usage.prompt_token_count or 0,
+                "completion_tokens": usage.candidates_token_count or 0,
+            }
+            if usage
+            else {},
+            raw=response,
+        )
 
 
 # ── Together AI / Llama ──────────────────────────────────────────────────────
@@ -300,7 +318,7 @@ class TogetherClient(ModelClient):
     async def generate(
         self,
         messages: list[dict[str, str]],
-        temperature: float = 0.0,
+        temperature: float | None = 0.0,
         max_tokens: int = 512,
         logprobs: bool = True,
         top_logprobs: int = 5,
@@ -308,9 +326,10 @@ class TogetherClient(ModelClient):
         kwargs: dict[str, Any] = dict(
             model=self.model_id,
             messages=messages,
-            temperature=temperature,
             max_tokens=max_tokens,
         )
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         if logprobs:
             kwargs["logprobs"] = True
             kwargs["top_logprobs"] = top_logprobs
@@ -332,7 +351,7 @@ class TogetherClient(ModelClient):
 
         return LLMResponse(
             text=text,
-            model=self.model_id,
+            model=getattr(resp, "model", None) or self.model_id,
             logprobs=token_logprobs,
             finish_reason=choice.finish_reason or "",
             usage={

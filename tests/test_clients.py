@@ -124,3 +124,24 @@ def test_wrapped_sdk_connection_error_is_transient():
     error = openai.APIConnectionError(request=httpx.Request("POST", "https://example.invalid"))
     error.__cause__ = httpx.ConnectError("connection failed")
     assert _is_transient(error)
+
+
+@pytest.mark.parametrize("compatible", [True, False])
+async def test_study_token_limit_and_provider_defaults(compatible):
+    client = object.__new__(OpenAIClient)
+    ModelClient.__init__(client, "gpt-5")
+    client.compatible = compatible
+    create = AsyncMock(
+        return_value=SimpleNamespace(
+            model="resolved",
+            usage=None,
+            choices=[SimpleNamespace(message=SimpleNamespace(content="B"), finish_reason="stop")],
+        )
+    )
+    client._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    result = await client.generate([], temperature=None, logprobs=False)
+    token_key = "max_tokens" if compatible else "max_completion_tokens"
+    assert create.await_args.kwargs == {"model": "gpt-5", "messages": [], token_key: 512}
+    assert result.model == "resolved"

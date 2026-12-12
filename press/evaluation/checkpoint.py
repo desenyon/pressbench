@@ -73,10 +73,10 @@ def atomic_json(path: Path, value: Any) -> None:
 class Checkpoint:
     """Single writer SQLite store. Every save commits one phase independently."""
 
-    def __init__(self, output_dir: Path, identity: dict, *, resume: bool = False):
+    def __init__(self, output_dir: Path, identity: dict, *, resume: bool = False, prefix: str = ""):
         self.output_dir = output_dir
         self.identity = identity
-        self.stem = artifact_stem(identity["model_id"])
+        self.stem = prefix + artifact_stem(identity["model_id"])
         self.path = output_dir / f"{self.stem}_checkpoint.sqlite3"
         self.lock = self.path.with_suffix(".lock")
         self.connection: sqlite3.Connection | None = None
@@ -95,7 +95,7 @@ class Checkpoint:
             exists = self.path.exists()
             exports = [
                 self.output_dir / f"{self.stem}_{suffix}.json"
-                for suffix in ("instances", "result", "manifest")
+                for suffix in ("instances", "result", "manifest", "traces", "summary")
             ]
             if not self.resume and (exists or any(p.exists() for p in exports)):
                 raise ValueError(
@@ -129,10 +129,13 @@ class Checkpoint:
             self.connection.close()
         self.lock.unlink(missing_ok=True)
 
-    def load(self) -> dict[str, EvalInstance]:
+    def records(self) -> dict[str, str]:
         assert self.connection is not None
+        return dict(self.connection.execute("SELECT id, payload FROM instances"))
+
+    def load(self) -> dict[str, EvalInstance]:
         records = {}
-        for instance_id, payload in self.connection.execute("SELECT id, payload FROM instances"):
+        for instance_id, payload in self.records().items():
             instance = EvalInstance.model_validate_json(payload)
             if instance_id != instance.instance_id:
                 raise ValueError("Checkpoint instance identity is corrupt.")
@@ -145,9 +148,12 @@ class Checkpoint:
         return records
 
     def save(self, instance: EvalInstance) -> None:
+        self.save_record(instance.instance_id, instance.model_dump_json())
+
+    def save_record(self, key: str, payload: str) -> None:
         assert self.connection is not None
         with self.connection:
             self.connection.execute(
                 "INSERT OR REPLACE INTO instances VALUES (?, ?)",
-                (instance.instance_id, instance.model_dump_json()),
+                (key, payload),
             )
