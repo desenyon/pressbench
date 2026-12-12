@@ -75,3 +75,8 @@ charts/
 **/*_manifest.json
 .mypy_cache/
 .ruff_cache/
+
+# Paired studies can contain private model replies and custom prompts
+study-*_traces.json
+study-*_summary.json
+study-*.html

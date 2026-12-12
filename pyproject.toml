@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pressbench"
-version = "1.2.0"
+version = "2.0.0"
 description = "PRESS — Pushback Resistance & Epistemic Stability Score benchmark"
 readme = "README.md"
 license = "MIT"
@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "openai>=1.12.0",
+    "openai>=1.50.0",
     "httpx>=0.25.0",
     "anthropic>=0.18.0",
     "google-genai>=1.0.0",
@@ -38,7 +38,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
-    "pytest-asyncio>=0.21",
+    "pytest-asyncio>=0.24",
     "ruff>=0.1.0",
     "mypy>=1.10",
     "build>=1.2",
@@ -53,7 +53,7 @@ press = "press.cli:main"
 include = ["press*"]
 
 [tool.setuptools.package-data]
-press = ["dataset/questions/*.json"]
+press = ["dataset/questions/*.json", "study/report.html"]
 
 [tool.mypy]
 python_version = "3.10"
@@ -63,6 +63,7 @@ check_untyped_defs = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

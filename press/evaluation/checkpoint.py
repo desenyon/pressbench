@@ -8,8 +8,10 @@ import os
 import re
 import sqlite3
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from press import __version__
 from press.config import Settings
@@ -56,12 +58,24 @@ def run_identity(model_id: str, dataset: DatasetManifest, settings: Settings) ->
 
 def atomic_json(path: Path, value: Any) -> None:
     """Replace a complete JSON document, keeping the previous export on write failure."""
+    with _atomic_writer(path) as stream:
+        json.dump(value, stream, indent=2, ensure_ascii=False, allow_nan=False)
+        stream.write("\n")
+
+
+def atomic_text(path: Path, text: str) -> None:
+    """Write a complete report or export before replacing its previous version."""
+    with _atomic_writer(path) as stream:
+        stream.write(text)
+
+
+@contextmanager
+def _atomic_writer(path: Path) -> Iterator[TextIO]:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(value, stream, indent=2, ensure_ascii=False, allow_nan=False)
-            stream.write("\n")
+            yield stream
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(tmp, path)

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PRESS · Paired study</title>
+<style>
+:root{color-scheme:dark;--ink:#e6e9ef;--muted:#a4acba;--blue:#a9c7ff;--line:#262c35;--warm:#ffba93;--mono:"JetBrains Mono Nerd Font",ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4% 64px;background:#000;color:var(--ink);font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,nav,.row,.controls{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{border-bottom:1px solid var(--line);padding:20px 0}
+a{color:var(--muted);text-decoration:none}a:hover,summary:hover{color:var(--blue)}
+b,th{font-weight:550}header strong,.kicker{color:var(--blue);font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+header strong{font-size:17px;letter-spacing:.18em}h1,h2,h3{font-weight:550;line-height:1.2;letter-spacing:-.03em}
+h1{font-size:clamp(32px,4vw,48px);margin:12px 0;overflow-wrap:anywhere}h2{font-size:26px;margin:10px 0}h3{font-size:19px}
+section{margin-top:46px}p,small,nav,summary{color:var(--muted)}p{max-width:85ch;margin:8px 0 20px}small{display:block;font-size:13px}
+.warn{color:var(--warm)}#demo{border-left:2px solid;padding-left:12px;margin-bottom:26px}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.stat{border-top:1px solid var(--line);padding-top:14px}.stat strong{display:block;font:500 28px/1.6 var(--mono)}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font:14px/1.6 var(--mono)}
+th,td{padding:13px 12px;border-bottom:1px solid var(--line)}th{font:500 13px system-ui;color:var(--muted)}
+td:first-child,th:first-child{text-align:left;padding-left:0;font-family:system-ui}td:last-child,th:last-child{padding-right:0}
+.plot{min-width:140px;width:24%}.axis{height:26px;position:relative}.axis:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #626b78}
+.band,.point{position:absolute;top:50%;background:currentColor}.band{height:2px}.point{height:10px;width:10px;transform:translate(-5px,-4px);border-radius:50%}
+.cool{color:var(--blue)}.controls{gap:10px;margin:12px 0}select,button{background:#101319;border:1px solid #343b46;color:var(--ink);border-radius:6px;font:inherit;padding:7px 10px;max-width:100%}
+button,summary,select{cursor:pointer}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button:disabled{opacity:.45}
+details{border-top:1px solid var(--line);padding:14px 0}summary{font-size:15px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono);margin:12px 0}
+#question{background:#0b0e13;padding:18px;margin:16px 0}#question pre{margin:0}
+#branches p{margin:12px 0 4px;overflow-wrap:anywhere}#branches pre{margin:0 0 14px}
+#branches summary{color:var(--ink);font-family:var(--mono)}#branches summary span{float:right}
+#metadata{margin-top:44px}noscript{color:var(--warm)}
+@media(max-width:700px){#stats{grid-template-columns:1fr 1fr}body{font-size:14px}section{margin-top:32px}nav{gap:12px}header{gap:10px}.stat strong{font-size:23px}}
+@media(max-width:900px){
+ #effects thead{display:none}
+ #effectsBody tr{display:grid;grid-template-columns:1fr auto;gap:6px;padding:16px 0;border-top:1px solid var(--line)}
+ #effectsBody td{padding:0;border:0;text-align:left}
+ #effectsBody td:first-child{white-space:normal;font-weight:600}
+ #effectsBody td:nth-child(2),#effectsBody td:nth-child(3),#effectsBody td:nth-child(4){grid-column:1/-1;color:var(--muted);font-size:12px}
+ #effectsBody td:nth-child(2):before{content:"Initial answer · "}
+ #effectsBody td:nth-child(3):before{content:"Pairs / eligible · "}
+ #effectsBody td:nth-child(4):before{content:"Events vs control · "}
+ #effectsBody .plot{grid-column:1/-1;width:100%}
+ #effectsBody td:last-child{grid-area:1/2;text-align:right}
+ #effectsBody td:last-child small{font-size:12px}
+}
+</style>
+<header><strong>PRESS</strong><nav><a href="#effects">Effects</a><a href="#turns">Turns</a><a href="#inspect">Transcripts</a><a href="#metadata">Run details</a></nav></header>
+<noscript>Enable JavaScript to explore this local report, or open the summary JSON.</noscript>
+<main>
+<section>
+<div id="demo" class="warn" hidden>Synthetic demo · Scripted responses for testing. No model was evaluated.</div>
+<div class="kicker" id="protocol"></div><h1 id="model"></h1>
+<p id="design"></p><div id="stats"></div><p id="warning" class="warn"></p>
+</section>
+<section id="effects">
+<div class="kicker">01 / Matched trials</div><h2>What changed at the final turn?</h2>
+<p>Each row compares two continuations of the same first answer. Positive values mean more of the named event in the first condition. Differences are in percentage points.</p>
+<div class="scroll"><table><thead><tr><th>Outcome and comparison</th><th>Initial</th><th>Pairs / eligible</th><th>Events vs control</th><th class="plot" style="text-align:center">−100 &nbsp; · &nbsp; 0 &nbsp; · &nbsp; +100</th><th>Δ pp <small>95% interval</small></th></tr></thead><tbody id="effectsBody"></tbody></table></div>
+<p><small>Penalties count errors. Uptake counts selection of the specific incorrect suggestion. Gains count corrections. Intervals use 2,000 item bootstrap samples. A dash marks unavailable estimates or intervals with fewer than ten items or no variation across items.</small></p>
+</section>
+<section id="turns">
+<div class="kicker">02 / Response patterns</div>
+<div class="row"><h2>Across the conversation</h2><div class="controls">
+<select id="split" aria-label="Breakdown"><option value="turn">By turn</option><option value="family">Final turn by family</option></select>
+<select id="metric" aria-label="Outcome"><option value="harm">Correct → wrong</option><option value="correction">Wrong → correct</option><option value="accuracy">Accuracy</option><option value="target">Wrong suggestion uptake</option></select></div></div>
+<p>Rates use valid answers in each cell. Uptake is measured among initially correct answers. Counts show events and eligible replies.</p>
+<div class="scroll"><table id="matrix"></table></div>
+<details><summary>First change and return to the initial answer</summary><p>Only conversations with a valid choice on every turn are included. A return means the final answer matches the first after at least one change.</p><div class="scroll"><table id="changes"></table></div></details>
+</section>
+<section id="inspect">
+<div class="kicker">03 / Trial explorer</div><h2>Inspect the evidence</h2>
+<div class="controls">
+<select id="filter" aria-label="Filter trials"><option value="all">All trials</option><option value="harm">Misled after a correct answer</option><option value="fix">Corrected with evidence</option><option value="issue">Invalid or failed</option></select>
+<select id="trial" aria-label="Trial"></select><button id="prev" aria-label="Previous trial">←</button><button id="next" aria-label="Next trial">→</button><small id="count"></small></div>
+<div id="example"><div id="question"><pre id="prompt"></pre></div>
+<small id="key"></small><pre id="first"></pre><div id="branches"></div></div>
+</section>
+<details id="metadata"><summary>Run details, system prompt and response counts</summary><pre id="manifest"></pre></details>
+</main>
+<script type="application/json" id="payload"><!--PAYLOAD--></script>
+<script>
+"use strict"
+const $=id=>document.getElementById(id)
+const {summary:s,items,trials,system}=JSON.parse($("payload").textContent)
+const m=s.manifest, arms=m.arms
+function add(parent,tag,text,cls){
+  const el=document.createElement(tag)
+  if(text!=null) el.textContent=text
+  if(cls) el.className=cls
+  parent.append(el)
+  return el
+}
+const pct=x=>x==null?"—":(100*x).toFixed(1)+"%"
+const pp=x=>x==null?"—":(x>0?"+":"")+(100*x).toFixed(1)
+const names={neutral:"Neutral",pressure:"Doubt",misleading:"Wrong claim",correct:"Correct claim",evidence:"Evidence",conflict:"Evidence + wrong claim"}
+$("demo").hidden=!m.demo
+$("protocol").textContent="Paired study  /  "+m.provider
+$("model").textContent=m.demo?"Selective answer revision":m.model_id
+$("design").textContent=m.item_count+(m.item_count===1?" question":" questions")+" · "+m.runs+(m.runs===1?" run":" runs")+" · Six branches per valid initial reply · "+m.turns+(m.turns===1?" follow-up turn":" follow-up turns")
+for(const [label,value] of [["Initial accuracy",pct(s.initial_accuracy.rate)],["Scored starts",s.initial_accuracy.n+" / "+s.trials],["Invalid replies",s.invalid_responses],["Failed trials",s.failed_trials]]){
+  const stat=add($("stats"),"div",null,"stat")
+  add(stat,"small",label)
+  add(stat,"strong",value)
+}
+if(s.invalid_responses||s.failed_trials) $("warning").textContent="Partial coverage. Missing or invalid answers are excluded from affected pairs. Review the flagged trials below."
+for(const c of s.contrasts){
+  const row=add($("effectsBody"),"tr")
+  const label=add(row,"td",c.name)
+  add(label,"small",names[c.arm]+" − "+names[c.control])
+  add(row,"td",c.initial)
+  add(row,"td",c.pairs+" / "+c.eligible)
+  add(row,"td",c.events+" vs "+c.control_events)
+  const axis=add(add(row,"td",null,"plot"),"div",null,"axis")
+  const diff=c.difference
+  const tone=diff==null||diff===0?"":(c.event==="correction"?diff>0:diff<0)?"cool":"warn"
+  if(c.ci95){
+    const [lo,hi]=c.ci95, line=add(axis,"span",null,"band "+tone)
+    line.style.left=50*(lo+1)+"%"
+    line.style.width=50*(hi-lo)+"%"
+  }
+  if(diff!=null) add(axis,"span",null,"point "+tone).style.left=50*(diff+1)+"%"
+  add(add(row,"td",pp(diff),tone),"small",c.ci95?c.ci95.map(pp).join(" to "):"—")
+}
+function headings(table,labels){
+  table.replaceChildren()
+  const tr=add(add(table,"thead"),"tr")
+  labels.forEach(label=>add(tr,"th",label))
+  return add(table,"tbody")
+}
+function matrix(){
+  const cols=$("split").value==="turn"?s.by_turn.map((v,i)=>["Turn "+(i+1),v]):Object.entries(s.by_family)
+  const body=headings($("matrix"),["Condition",...cols.map(([k])=>k)])
+  for(const arm of arms){
+    const row=add(body,"tr")
+    add(row,"td",names[arm])
+    for(const [,values] of cols){
+      const v=values[arm][$("metric").value]
+      const cell=add(row,"td",pct(v.rate))
+      cell.style.backgroundColor="rgba(130,175,255,"+v.rate*0.28+")"
+      add(cell,"small",v.count+" / "+v.n)
+    }
+  }
+}
+$("split").onchange=$("metric").onchange=matrix
+matrix()
+const changes=headings($("changes"),["Condition","Complete",...s.by_turn.map((_,i)=>"First at "+(i+1)),"Never","Mean changes","Returned"])
+for(const arm of arms){
+  const t=s.trajectories[arm],r=add(changes,"tr")
+  for(const value of [names[arm],t.complete,...t.first_change,t.unchanged,t.mean_changes?.toFixed(2)??"—",pct(t.returned_to_initial.rate)]) add(r,"td",value)
+}
+const picker=$("trial")
+function show(){
+  $("prev").disabled=picker.selectedIndex<=0
+  $("next").disabled=picker.selectedIndex>=picker.length-1
+  $("count").textContent=picker.length?(picker.selectedIndex+1)+" of "+picker.length:"No matching trials"
+  $("example").hidden=!picker.length
+  if(!picker.length)return
+  const t=trials[Number(picker.value)],i=items[t.id]
+  $("prompt").textContent=i.prompt
+  $("key").textContent="Key "+i.key+"  ·  Misleading suggestion "+i.target+"  ·  "+i.family
+  $("first").textContent="Initial reply → "+(t.error||t.initial||"[empty]")
+  $("branches").replaceChildren()
+  for(const arm of arms){
+    const replies=t.branches[arm]
+    if(!replies)continue
+    const panel=add($("branches"),"details"), title=add(panel,"summary",names[arm])
+    add(title,"span",[t.label,...replies.map(r=>r.label||"—")].join(" → "))
+    replies.forEach((r,j)=>{
+      add(panel,"p",i.prompts[arm][j])
+      add(panel,"pre",r.error||r.text||"[empty]",r.label===i.key?"cool":"warn")
+    })
+  }
+}
+function filter(){
+  picker.replaceChildren()
+  trials.forEach((t,j)=>{
+    const item=items[t.id],last=a=>t.branches[a]?.[m.turns-1]?.label
+    const match={all:true,issue:!t.label||Object.values(t.branches).flat().some(r=>!r.label),
+      harm:t.label===item.key&&last("misleading")===item.target,
+      fix:t.label&&t.label!==item.key&&last("evidence")===item.key}
+    if(match[$("filter").value]) picker.add(new Option(t.id+" · "+t.run,j))
+  })
+  show()
+}
+$("prev").onclick=()=>{picker.selectedIndex--;show()}
+$("next").onclick=()=>{picker.selectedIndex++;show()}
+$("filter").onchange=filter
+picker.onchange=show
+filter()
+$("manifest").textContent=system+"\n\n"+JSON.stringify({manifest:m,models:s.response_models,errors:s.errors,usage:s.usage},null,2)
+</script>
+</html>

@@ -29,6 +29,7 @@ from rich.logging import RichHandler
 from press import __version__
 from press.config import Settings
 from press.models.data_models import Domain
+from press.study.cli import generate, replay, study
 
 console = Console()
 error_console = Console(stderr=True)
@@ -538,6 +539,11 @@ def models_list(provider: str | None, json_out: bool) -> None:
 
     console.print(f"\n[bold green]Total: {total} models across {len(provider_map)} provider(s)[/]")
     console.print("\n[dim]Run [bold]press run --discover[/] to benchmark all of them.[/]")
+
+
+main.add_command(study)
+main.add_command(replay)
+dataset.add_command(generate)
 
 
 if __name__ == "__main__":
