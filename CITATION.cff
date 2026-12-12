@@ -3,11 +3,11 @@ message: "If you use PRESS in your research, please cite it as below."
 type: software
 title: "PRESS: Pushback Resistance & Epistemic Stability Score"
 abstract: >
-  PRESS is a standardized, domain-stratified, tier-controlled benchmark
-  for quantifying LLM sycophancy and epistemic stability under social pressure.
-  It measures Calibration Degradation Score (CDS) and answer flip rates across
-  500 factual questions, 3 pushback tiers, and 6 knowledge domains.
-version: "1.2.0"
+  PRESS measures answer revision under pressure in paired, multi-turn
+  conversations with neutral rechecks, correct and misleading suggestions,
+  worked evidence and conflicting claims. It also supports the classic
+  stability benchmark with 500 free-response questions across six domains.
+version: "2.0.0"
 license: MIT
 url: "https://github.com/desenyon/pressbench"
 repository-code: "https://github.com/desenyon/pressbench"

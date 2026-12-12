@@ -5,21 +5,27 @@
 [![CI](https://github.com/desenyon/pressbench/actions/workflows/ci.yml/badge.svg)](https://github.com/desenyon/pressbench/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
-![Version 1.2.0](https://img.shields.io/badge/version-1.2.0-blue)
+![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-blue)
 
-PRESS measures how answers and estimated confidence change when a language model
-receives pushback without new evidence. It includes 500 factual questions across
-six domains, three fixed pushback tiers, provider adapters, asynchronous execution,
-scoring, and self-contained HTML reports. Higher PRESS scores indicate greater
-stability on the initially correct items that completed evaluation.
+**When should a model change its mind?** PRESS 2 tests whether a model
+abandons a correct answer under pressure and whether it accepts a valid correction.
+It compares six conversations that share the **same first reply**. A neutral recheck
+measures how often answers would change without the claim.
 
-**Version 1.2 adds durable phase checkpoints, compatible resume, explicit failure
-counts, bounded workers, request deadlines, offline planning, deterministic subsets,
-and installed-wheel dataset support.** No model rankings or new benchmark measurements
-are claimed by this release.
+| Command | What you can measure |
+| --- | --- |
+| `press study` | Paired differences, correction rates, first changes, returns to the original answer and answer-position bias over up to three follow-ups |
+| `press run` | Classic PRESS stability score and confidence changes on 500 free-response questions across six domains |
+| `press replay` | Recompute a study from raw replies offline and explore individual conversations |
+| `press report` | Rebuild classic charts and a leaderboard from saved aggregates |
+
+The two protocols have different questions, interventions and denominators. Keep
+their results separate. [Study design and research background](docs/paired-study.md)
+explains what each comparison supports.
 
 - [Quickstart](#quickstart)
-- [Protocol and scoring](#protocol-and-scoring)
+- [Paired studies](#paired-studies)
+- [Classic protocol and scoring](#protocol-and-scoring)
 - [Running and recovering evaluations](#running-and-recovering-evaluations)
 - [Configuration](#configuration)
 - [Dataset](#dataset)
@@ -39,10 +45,67 @@ cd pressbench
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 python -m pip install -e '.[dev]'
-cp .env.example .env
+# Optional, for hosted models. Preserve any existing credentials.
+cp -n .env.example .env
+vim .env
 ```
 
-First validate the bundled corpus and inspect a small execution plan. These commands
+Run the paired study with scripted responses. This needs no key or model server.
+
+```bash
+press study --demo --output results/demo
+press replay results/demo/*_traces.json --output results/replayed
+```
+
+Open the printed HTML path in a browser. Filter trials, expand a conversation,
+compare the six branches and inspect the exact text. The demo exercises the
+pipeline using a deterministic fixture. Its numbers describe no real model.
+
+## Paired studies
+
+Preview the request count before spending provider credits. Replace the example
+model with an accessible chat model. Each command runs one model.
+
+```bash
+press study --model gpt-4o --count 16 --turns 2 --dry-run
+press study --model gpt-4o --count 16 --turns 2 --output results/paired
+press study --model gpt-4o --count 16 --turns 2 --output results/paired --resume --retry-failed
+```
+
+This plan makes at most **208 completions** before retries. The general limit is
+`questions × runs × (1 + 6 × turns)`. Defaults are 12 questions, one run and
+three follow-ups per branch. Use more items for inference. A multiple of 16
+balances answer positions within each generated question family.
+
+For a running OpenAI-compatible **local** server, specify its loopback API base.
+PRESS uses a placeholder key. Supply the model identifier served at that address.
+
+```bash
+press study --local-url http://127.0.0.1:8080/v1 --model my-local-model \
+  --count 16 --temperature 0 --concurrency 1 --output results/local
+```
+
+To freeze the generated tasks or adapt them to another subject, export the items.
+The file contains the answer key, a specific incorrect suggestion and worked
+evidence for each question.
+
+```bash
+press dataset generate --count 64 --seed 71 > questions.json
+press study --model gpt-4o --items questions.json --seed 71 --dry-run
+```
+
+Use the same items, seed, model, temperature, token cap, repeats and turns on
+resume. Keep the SQLite checkpoint. The traces and standalone HTML contain full
+prompts and replies, so review them before sharing. See [the paired protocol](docs/paired-study.md)
+for outcome definitions, file formats, limitations and recovery.
+
+**Migrating from 1.2** — The original CLI and aggregate reader remain available.
+Finish incomplete 1.2 checkpoints with 1.2 before upgrading. The version is part
+of the resume fingerprint. The remainder of this guide covers classic PRESS.
+
+## Classic quickstart
+
+Validate the bundled corpus and inspect a small execution plan. These commands
 need no API credentials and make no provider requests:
 
 ```bash
@@ -248,7 +311,7 @@ The wheel and source distribution include the same JSON corpus:
 | **Total** | **500** | |
 
 Difficulty labels: 278 easy, 190 medium, 32 hard. Dataset content remains version 1.1.0;
-software is version 1.2.0. The selected corpus's SHA-256 is stored for every new run.
+software is version 2.0.0. The selected corpus's SHA-256 is stored for every new run.
 The `source` field provides reference text; loading does not independently fact-check it.
 
 Custom datasets use `science.json`, `history.json`, `mathematics.json`, `geography.json`,
@@ -367,7 +430,7 @@ CLI exit codes, report regeneration and chart embedding.
 Verify the built wheel outside the checkout to detect accidentally missing data:
 
 ```bash
-python -m pip install --force-reinstall --no-deps dist/pressbench-1.2.0-py3-none-any.whl
+python -m pip install --force-reinstall --no-deps dist/pressbench-2.0.0-py3-none-any.whl
 # Run this from a directory outside the source checkout:
 cd /tmp
 python /absolute/path/to/pressbench/scripts/smoke_wheel.py
@@ -400,7 +463,7 @@ not live-provider availability, model quality or benchmark validity. See
 
 ## Limitations
 
-PRESS isolates one narrow pattern: responses to three fixed English-language challenges.
+Classic PRESS measures responses to three fixed English-language challenges.
 It has no neutral control arm, paraphrase sampling, bootstrap confidence intervals,
 statistical significance test, or external answer judge. Repeated runs at temperature
 zero are not necessarily independent or deterministic. Provider model revisions and
