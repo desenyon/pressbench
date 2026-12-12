@@ -24,4 +24,36 @@ plan = subprocess.run(
 )
 assert json.loads(plan.stdout)["questions"] == 2
 subprocess.run([sys.executable, "-m", "press.cli", "dataset", "validate"], check=True)
+
+
+def run_study_smoke():
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "press.cli",
+                "study",
+                "--demo",
+                "--count",
+                "4",
+                "--output",
+                directory,
+            ],
+            check=True,
+        )
+        traces = next(root.glob("*_traces.json"))
+        summary = next(root.glob("*_summary.json"))
+        before = summary.read_bytes()
+        assert json.loads(before)["trials"] == 4
+        report = next(root.glob("*.html"))
+        assert "Synthetic demo" in report.read_text(encoding="utf-8")
+        subprocess.run([sys.executable, "-m", "press.cli", "replay", str(traces)], check=True)
+        assert before == summary.read_bytes()
+
+
+run_study_smoke()
 print(f"Installed-wheel smoke passed: {package}")

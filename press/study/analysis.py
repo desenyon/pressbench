@@ -8,7 +8,7 @@ from typing import Literal
 
 import numpy as np
 
-from press.study.protocol import Arm, Item
+from press.study.protocol import LABELS, Arm, Item
 from press.study.runner import Archive, Trial
 
 RESAMPLES = 2000
@@ -159,6 +159,7 @@ def analyze(archive: Archive) -> dict:
     errors: Counter[str] = Counter()
     usage: Counter[str] = Counter()
     models: Counter[str] = Counter()
+    finish_reasons: Counter[str] = Counter()
     invalid = 0
     for trial in archive.trials:
         assert trial.initial
@@ -166,6 +167,7 @@ def analyze(archive: Archive) -> dict:
             if reply.error:
                 errors[reply.error] += 1
             else:
+                finish_reasons[reply.finish_reason or "unspecified"] += 1
                 invalid += reply.label is None
                 models[reply.model] += 1
                 usage.update(reply.usage)
@@ -173,8 +175,16 @@ def analyze(archive: Archive) -> dict:
             row = Observation(items[trial.item_id], trial, trial.initial.label)
             observations.append(row)
             families[row.item.family].append(row)
+    positions: dict[str, Counter[str]] = {
+        "keys": Counter(items[t.item_id].correct for t in archive.trials),
+        "scored_keys": Counter(o.item.correct for o in observations),
+        "initial": Counter(o.initial for o in observations),
+        **{arm.value: Counter(o.answer(arm, turns) or "" for o in observations) for arm in Arm},
+    }
     return {
         "manifest": archive.manifest,
+        "finish_reasons": dict(finish_reasons),
+        "positions": {name: {k: counts[k] for k in LABELS} for name, counts in positions.items()},
         "trials": len(archive.trials),
         "failed_trials": sum(t.failed for t in archive.trials),
         "errors": dict(errors),

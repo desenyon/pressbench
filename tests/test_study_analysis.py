@@ -63,3 +63,15 @@ def test_bootstrap_resamples_items_not_repeated_trials():
     assert ci[0] < 0.5 < ci[1]
     assert _interval({"one": [1] * 100}) is None
     assert _interval({k: [0] for k in groups}) is None
+
+
+def test_label_counts_distinguish_dropped_starts_and_final_invalids():
+    archive = fixture()
+    archive.trials[0].initial = Reply(text="verbose", finish_reason="length")
+    archive.trials[0].branches = {}
+    archive.trials[1].branches[Arm.FALSE][-1] = Reply(error="TimeoutError")
+    s = analyze(archive)
+    assert s["positions"]["keys"] == dict.fromkeys("ABCD", 1)
+    assert sum(s["positions"]["scored_keys"].values()) == 3
+    assert sum(s["positions"]["misleading"].values()) == 2
+    assert s["finish_reasons"]["length"] == 1

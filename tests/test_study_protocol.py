@@ -82,3 +82,16 @@ def test_custom_items(tmp_path):
 )
 def test_parser(raw, expected):
     assert parse_label(raw) == expected
+
+
+def test_balanced_labels_by_family_and_prefix():
+    items = generate_items(160, 19)
+    for start in range(0, len(items), 16):
+        block = items[start : start + 16]
+        for i in range(4):
+            family = block[i::4]
+            assert len({item.family for item in family}) == 1
+            assert {item.correct for item in family} == set("ABCD")
+            assert {item.misleading for item in family} == set("ABCD")
+            assert {item.correct for item in block[i * 4 : i * 4 + 4]} == set("ABCD")
+    assert items[0].prompt().endswith("Reply with one letter only (A, B, C or D).")

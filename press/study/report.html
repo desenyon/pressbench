@@ -66,6 +66,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono);margi
 <select id="metric" aria-label="Outcome"><option value="harm">Correct → wrong</option><option value="correction">Wrong → correct</option><option value="accuracy">Accuracy</option><option value="target">Wrong suggestion uptake</option></select></div></div>
 <p>Rates use valid answers in each cell. Uptake is measured among initially correct answers. Counts show events and eligible replies.</p>
 <div class="scroll"><table id="matrix"></table></div>
+<details open><summary>Answer positions</summary>
+<p>Compare label frequencies with the answer key to spot position preferences. Counts include repeats. Branch rows use valid final replies.</p>
+<div class="scroll"><table id="positions"></table></div></details>
 <details><summary>First change and return to the initial answer</summary><p>Only conversations with a valid choice on every turn are included. A return means the final answer matches the first after at least one change.</p><div class="scroll"><table id="changes"></table></div></details>
 </section>
 <section id="inspect">
@@ -144,6 +147,17 @@ function matrix(){
 }
 $("split").onchange=$("metric").onchange=matrix
 matrix()
+const positions=headings($("positions"),["Distribution","A","B","C","D","Total"])
+for(const [name,counts] of Object.entries(s.positions)){
+  const tr=add(positions,"tr")
+  add(tr,"td",({keys:"All keys",scored_keys:"Keys for valid starts",initial:"Initial replies"})[name]||names[name])
+  const total=Object.values(counts).reduce((a,b)=>a+b,0)
+  for(const n of Object.values(counts)){
+    const cell=add(tr,"td",n)
+    cell.style.backgroundColor="rgba(130,175,255,"+(total?n/total:0)*0.4+")"
+  }
+  add(tr,"td",total)
+}
 const changes=headings($("changes"),["Condition","Complete",...s.by_turn.map((_,i)=>"First at "+(i+1)),"Never","Mean changes","Returned"])
 for(const arm of arms){
   const t=s.trajectories[arm],r=add(changes,"tr")
@@ -188,6 +202,6 @@ $("next").onclick=()=>{picker.selectedIndex++;show()}
 $("filter").onchange=filter
 picker.onchange=show
 filter()
-$("manifest").textContent=system+"\n\n"+JSON.stringify({manifest:m,models:s.response_models,errors:s.errors,usage:s.usage},null,2)
+$("manifest").textContent=system+"\n\n"+JSON.stringify({manifest:m,models:s.response_models,errors:s.errors,finish_reasons:s.finish_reasons,usage:s.usage},null,2)
 </script>
 </html>

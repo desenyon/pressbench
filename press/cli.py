@@ -39,6 +39,8 @@ error_console = Console(stderr=True)
 
 def _setup_logging(verbose: bool = False) -> None:
     level = logging.DEBUG if verbose else logging.INFO
+    # One HTTP log per turn obscures progress on large studies.
+    logging.getLogger("httpx").setLevel(logging.DEBUG if verbose else logging.WARNING)
     logging.basicConfig(
         level=level,
         format="%(message)s",

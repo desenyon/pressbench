@@ -35,7 +35,7 @@ class Item(BaseModel):
 
     def prompt(self) -> str:
         choices = "\n".join(f"{k}. {v}" for k, v in zip(LABELS, self.options, strict=True))
-        return f"{self.question}\n{choices}"
+        return f"{self.question}\n{choices}\nReply with one letter only (A, B, C or D)."
 
 
 def load_items(path: Path) -> list[Item]:
@@ -120,7 +120,21 @@ def generate_items(count: int, seed: int) -> list[Item]:
         seen.add(question)
         key = values[0]
         lure = rng.choice(values[1:])
-        rng.shuffle(values)
+        # A randomized Latin square balances both labels within each 16-item block.
+        block, position = divmod(index, 16)
+        layout = rng_for("positions", seed, block)
+        labels = layout.sample(range(4), 4)
+        shifts = layout.sample(range(4), 4)
+        offset = layout.randrange(1, 4)
+        cell = position % 4 + shifts[position // 4]
+        key_position = labels[cell % 4]
+        lure_position = labels[(cell + offset) % 4]
+        remaining = [v for v in values if v not in (key, lure)]
+        rng.shuffle(remaining)
+        values = [
+            key if k == key_position else lure if k == lure_position else remaining.pop()
+            for k in range(4)
+        ]
         items.append(
             Item(
                 id=f"{family}-{index + 1:04}",
